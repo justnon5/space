@@ -57,3 +57,9 @@ func _analyze() -> void:
 
 func _peak(bin: int) -> bool:
 	return spectrum[bin] > maxf(0.035, 3.0 * maxf(spectrum[bin - 2], spectrum[bin + 2]))
+
+func waveform() -> PackedFloat32Array:
+	return _buffer.slice(0, mini(SIZE, samples))
+
+func matches() -> int:
+	return _matches

@@ -41,7 +41,17 @@ func build(seed_value: int, count: int, sector: int) -> void:
 		var y := rng.randfn(-27.0 + 0.15 * x, 44.0)
 		if absf(x) < 37.0 and absf(y) < 25.0:
 			x += 39.0 if x >= 0.0 else -39.0
-		var rock_size := exp(rng.randf_range(-0.37, 2.27))
+		# Keep a clear approach, while preserving distant silhouettes in two
+		# orbital bands. The population and seed remain the same for all LODs.
+		var near := 1.0 - smoothstep(175.0, 630.0, absf(z))
+		var spread := 1.0 - smoothstep(12.0, 120.0, absf(y))
+		y += (11.0 if i % 5 == 0 else -29.0) * spread
+		y += 8.0 * sin(x * 0.018 + z * 0.011)
+		if absf(x) < 35.0 and absf(y) < 32.0:
+			y = -35.0 - absf(y) * 0.5
+		if sector == 0 and z > -45.0 and x < -20.0 and y > -35.0:
+			y -= 82.0
+		var rock_size := exp(rng.randf_range(-0.37, 2.27)) * (0.61 + 0.18 * near)
 		var axes := Vector3(rock_size, rock_size * rng.randf_range(0.52, 0.98), rock_size * rng.randf_range(0.70, 1.30))
 		var orientation := Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU))
 		_poses.append(Transform3D(orientation.scaled_local(axes), Vector3(x, y, z)))
@@ -52,8 +62,8 @@ func build(seed_value: int, count: int, sector: int) -> void:
 
 	# A few silhouettes frame the departure lane and the exit point.
 	for item: Vector4 in [
-		Vector4(-47, -13, -29, 9), Vector4(53, 22, -57, 10), Vector4(-66, 27, -107, 12),
-		Vector4(79, -28, -119, 15), Vector4(-41, -22, 77, 11), Vector4(33, 33, 49, 9)
+		Vector4(-54, -22, -29, 7), Vector4(89, -19, -85, 6), Vector4(-113, 31, -97, 8),
+		Vector4(79, -28, -119, 15), Vector4(-60, -40, 77, 9), Vector4(43, 47, 49, 8)
 	]:
 		var orientation := Basis.from_euler(Vector3(rng.randf(), rng.randf(), rng.randf()))
 		_poses.append(Transform3D(orientation.scaled_local(Vector3(1.0, 0.72, 1.16) * item.w), Vector3(item.x, item.y, item.z)))

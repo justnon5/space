@@ -13,10 +13,17 @@ func _ready() -> void:
 	_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_frame.hide()
 
-func begin(seconds: float) -> void:
+func begin(seconds: float, fade_from_dark := false) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	var image := get_viewport().get_texture().get_image()
+	# Capturing the outgoing controls would superimpose two different HUDs.
+	var image: Image
+	if fade_from_dark:
+		image = Image.create_empty(1, 1, false, Image.FORMAT_RGB8)
+		image.fill(Color("#06111d"))
+		seconds = minf(seconds, 0.45)
+	else:
+		image = get_viewport().get_texture().get_image()
 	if image == null or image.is_empty():
 		return
 	clear()

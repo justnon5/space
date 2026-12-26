@@ -26,6 +26,8 @@ var _levels := PackedFloat32Array()
 var _duck := 1.0
 
 func _ready() -> void:
+	# A pause in the flight simulation shouldn't cut the score on a beat.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	if DisplayServer.get_name() == "headless":
 		return
 	var settings := ConfigFile.new()

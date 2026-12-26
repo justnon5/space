@@ -69,7 +69,7 @@ func display(story: Story, cockpit: bool, hud: bool) -> void:
 		return
 	var viewport := get_viewport().get_visible_rect().size
 	# Use the roof of the flight deck, leaving both the glass and gauges clear.
-	var y := 5.0 if cockpit else viewport.y - CAPTION_HEIGHT - (216.0 if hud else 54.0)
+	var y := 5.0 if cockpit else viewport.y - CAPTION_HEIGHT - (115.0 if hud else 54.0)
 	_panel.position.y = roundf(y)
 	_panel.modulate.a = story.opacity
 	var speaker: String = story.cue[0]

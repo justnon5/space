@@ -21,6 +21,8 @@ var _previous_time := -1.0
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
+	if _streams.is_empty() and not OS.has_feature("editor"):
+		_load_baked_cues()
 	if _streams.is_empty():
 		for cue_id in Cue.size():
 			_streams.append(Synthesis.render(cue_id))
@@ -131,3 +133,16 @@ func _spatial(stream: AudioStreamWAV, point: Vector3, gain: float, reference_dis
 			voice.pitch_scale = randf_range(0.91, 1.10)
 			voice.play()
 			return
+
+# Optional release cache. Always fall back to the original synthesizers if
+# any asset is missing. Source builds keep regeneration and live editing.
+static func _load_baked_cues() -> void:
+	var bank: Array[AudioStreamWAV] = []
+	for i in Cue.size() + BattleAudio.Cue.size():
+		var path := "res://assets/baked_sfx/cue_%02d.res" % i
+		if not ResourceLoader.exists(path): return
+		var clip := load(path) as AudioStreamWAV
+		if clip == null: return
+		bank.append(clip)
+	_streams.assign(bank.slice(0, Cue.size()))
+	_battle_streams.assign(bank.slice(Cue.size()))

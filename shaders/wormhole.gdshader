@@ -60,6 +60,15 @@ void fragment() {
 	float glint = (0.18 + 0.82 * pow(folds, 2.2)) * (1.0 + charge * 0.52);
 	vec3 emission = primary * (rim * (1.16 + glint * 0.54) + second * glint * 0.75 + bloom * 0.25)
 		+ secondary * bloom * (0.42 + smoke * 0.38);
+	// Fine streamers trace the same turning map as the large folds. The
+	// opposite sector's light is visible at the far end of the throat.
+	float core = 1.0 - smoothstep(.0, .105, r);
+	vec3 far_sun = mix(vec3(1.,.38,.12),vec3(.17,.77,1.),sector);
+	float strand = value_noise(vec3(turn * 29. + smoke * 2.6, r * 27. - TIME));
+	float sparks = smoothstep(.58, .95, strand) * smoothstep(.17, .85, folds);
+	vec3 filament = mix(primary, vec3(.84,.95,1.),strand * .51) * sparks * (.26 + charge*.45);
+	throat += filament * (.49 + ribbons) + far_sun * core * core * (.18 + charge*.41);
+	emission += vec3(.81,.90,1.) * rim * .51 + primary * second * (.13 + .39*charge);
 	ALBEDO = mix(refracted, throat, inside) + emission;
 	if (wave_mode == 2) {
 		vec2 dx = vec2(1.0 / 64.0, 0.0);

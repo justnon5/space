@@ -6,28 +6,71 @@
 
 光粒和二向箔的意象来自刘慈欣《三体Ⅲ：死神永生》。两方文明、撤离港、虫洞航线和停火情节均为项目原创。黑洞外观参考 NASA 对阴影、吸积盘和引力透镜的说明。[《死神永生》出版信息](https://www.hayakawa-online.co.jp/shop/g/g0005210020/) · [NASA Black Hole Anatomy](https://science.nasa.gov/universe/black-holes/anatomy/)
 
+## V5.2 护航版
+
+这是在 [V5.1](https://github.com/justnon5/space/tree/aa813ccc2624d4c953fd2204ec1ba408b3b0d3e1) 上开发的本地增强版。版本号标识这次工程改动，F8 仍在原有的五组视觉设置间切换。
+
+| 标题页 | 从哪里开始 |
+| --- | --- |
+| Enter | 手动驾驶，画面下方给出下一步可执行的操作 |
+| G | 从自动对准虫洞开始，随时用操纵键接管 |
+| D | 自动播放完整剧情，包含两条路线的三维对照。按 Enter 中途接手 |
+| V | 从黑洞观测和航线实验开始，广播安全航线后可继续护送返航 |
+| F1 | 飞行手册 |
+
+### 课堂演示建议
+
+1. 标题页按 V。先看光源 A 的单峰，再切到 B。每秒采样 64 次，先显示时域波形，收满 128 点后显示频谱。相隔 32 点的两个窗口均检测到 6 Hz 和 11 Hz，才会在第 2.5 秒锁定目标。光源 C 不能通过。
+2. 拖动三维图或用 A、D、W、S 旋转。用方括号键切换切面。航线固定在第 16 层，即从零开始计数的第 15 层。即使看到边缘的低浓度切面，直航仍被拦截。点右侧的“归位”回到飞行层。
+3. 直航峰值约 0.935，超过 0.38。按上或下方向键改为绕行，峰值降到约 0.113。图中圆点标记实际峰值采样位置。按 F 广播，观察闪两下灯的育苗船加入编队。
+4. 按 G 导航，留意虫洞框架的指示灯。进入范围后按 E 返航。末句对白结束后，归航日志会列出识别频率和最终航线读数。
+
 ## 运行
+
+拿到 Windows 成品时，解压整个目录，保持 StarfleetDrift.exe 和 StarfleetDrift.pck 相邻，双击前者即可。下列步骤用于从源码运行或重新导出。
 
 ### Windows x64
 
-在项目根目录打开 PowerShell。首次运行 `Setup` 会下载 [Godot 4.6 稳定版](https://godotengine.org/download/archive/4.6-stable/)、核对官方 SHA-512 校验和并导入资源。便携引擎和本地数据保存在 Git 忽略的 `.tools/` 目录中。
+在项目根目录打开 PowerShell。Setup 下载 [Godot 4.6.3 稳定版](https://github.com/godotengine/godot-builds/releases/tag/4.6.3-stable) 并导入资源。便携引擎、下载缓存和用户数据保存在 Git 忽略的 `.tools/` 中。脚本在解压前校验官方发布的 SHA-256。
 
 ```powershell
 .\tools\windows\godot.ps1 Setup
 .\tools\windows\godot.ps1 Play
 ```
 
-把 `Play` 换成 `Editor` 可打开编辑器，换成 `Demo` 可自动播放剧情，换成 `Verify` 可导入资源并运行主线验证。
+把 Play 换成 Editor、Demo 或 Lab 可打开编辑器、自动演示或航线实验。Verify 会导入资源并运行两套测试。已有引擎时可指定控制台路径，如下所示。
+
+```powershell
+.\tools\windows\godot.ps1 Verify -Godot 'C:\Godot\Godot_v4.6.3-stable_win64_console.exe'
+```
+
+仅打包时需要导出模板。使用上述便携安装时，先运行一次 Templates。官方模板压缩包约 1.26 GB，脚本只解压 Windows x64 所需的文件。Export 预生成 17 个游戏音效，再导入、导出并附上操作说明和引擎许可。默认输出到 dist/Windows，可用 -OutputDir 更改目录。
+
+```powershell
+.\tools\windows\godot.ps1 Templates
+.\tools\windows\godot.ps1 Export
+```
 
 ### 使用已安装的 Godot
 
-用 Godot 4.6 打开 [project.godot](project.godot) 并运行主场景。运行 `godot --path . -- --demo` 可自动播放全剧情。安装 Godot 4.6 导出模板后，可以用项目自带的 macOS 预设打包。
+用 Godot 4.6 打开 [project.godot](project.godot)。导出时在编辑器安装与当前引擎版本一致的模板，使用 Windows Desktop 或原有 macOS 预设。也可以给 Export 传入 -Godot。命令行在双横线之后接受以下参数。
+
+| 参数 | 作用 |
+| --- | --- |
+| --play | 跳过标题直接驾驶 |
+| --demo | 播放完整示范 |
+| --lab | 进入三维航线实验 |
+| --demo --clean | 无 HUD、无字幕、无结算菜单，保留原先的纯镜头节奏 |
+| --trace-flight | 在运行日志写入阶段、航线峰值和归航状态，便于验证打包版本 |
 
 ## 项目结构
 
 | 路径 | 用途 |
 | --- | --- |
-| `project.godot`、`main.tscn` | 项目配置和主场景入口 |
+| `project.godot`、[launch.tscn](launch.tscn)、[main.tscn](main.tscn) | 启动场景继承飞行场景，后者可直接用于基准与测试 |
+| [flight_console.gd](scripts/flight_console.gd)、[title_orbit.gd](scripts/title_orbit.gd) | 动态标题、暂停、飞行手册、接管和归航记录 |
+| [route_volume.gd](scripts/route_volume.gd)、[route_volume.gdshader](shaders/route_volume.gdshader) | 三维航线投影、切面和浓度体绘制 |
+| [nursery_ship.gd](scripts/nursery_ship.gd)、[gate_rig.gd](scripts/gate_rig.gd) | 旋转栖息舱、双闪信号与实体导航环 |
 | `scripts/main.gd` | 飞行、剧情和场景协调 |
 | `scripts/flight_hud.gd`、`scripts/spectrum_view.gd` | 飞行 HUD 布局与频谱绘制 |
 | `scripts/story.gd`、`scripts/story_captions.gd` | 中文护航日志、舰队通讯、剧情触发和字幕排版 |
@@ -41,7 +84,7 @@
 
 ## 体验路线
 
-1. 按 **G** 对准虫洞，提示出现后按 **E** 穿越。
+1. 标题页按 Enter 开始，按 **G** 对准虫洞，提示出现后按 **E** 穿越。
 2. 抵达暖色星域后继续直飞，或按 **G** 自动接近争议星标。
 3. 依次观看光粒打击、二向箔降维和黑洞观测。在黑洞观测中用 **← / →** 切换光源，等频谱确认育苗船。用 **↑ / ↓** 比较航线，按 **[ / ]** 浏览浓度切面。找到低于阈值的路线后，按 **F** 广播。
 4. 停火后按 **G** 调转机头对准虫洞，再按 **E** 护送船队回到出发星域。
@@ -61,13 +104,16 @@
 | F8 | 循环切换 V5 → V1 → V2 → V3 → V4 → V5，舰外看 HUD，V3 起可看座舱中控屏 |
 | Space | 开火演示，V3 起穿越后优先瞄准前方敌舰 |
 | N | 独立开关中文剧情字幕，按 R 重开保留选择 |
-| H / R / Esc | 显隐 HUD、重新开始、退出 |
+| V | 观测时在透镜和三维航线图之间切换 |
+| Tab / F1 / F11 | 渲染诊断、飞行手册、窗口或全屏 |
+| H / R | 显隐 HUD、重新开始当前模式 |
+| Esc 或 P | 暂停或继续，暂停页可重开、返回标题和退出 |
 
-## V5.1 中文剧情字幕
+## 中文剧情字幕
 
 Windows 下运行 `.\tools\windows\godot.ps1 Demo` 可看完整演示。字幕从护航日志开始，跟着岑禾寻找育苗船。舰外字幕位于画面下方，入舱后移至舷窗顶框。穿越和光粒命中时留出画面。剧情以文字呈现，保留原有配乐和音效。
 
-- **演示模式**默认隐藏飞行界面，按 **H** 可恢复。V5 自动演示有 12 段文字。要录制无界面、无字幕的画面，可运行 `godot --path . -- --demo --clean`。
+- **演示模式**在航线对照之外默认隐藏飞行界面，按 **H** 可恢复。V5 自动演示有 12 段文字。要录制无界面、无字幕的画面，可运行 `godot --path . -- --demo --clean`。
 - **手动飞行**开场先提示育苗船的信号，方便直接按 **G** 接近虫洞。在黑洞前，只有扫描确认目标后才会出现岑禾的回应。选好安全路线并按 **F** 广播后，才会收到停火指令。独立预览场景时暂停显示主线字幕。
 - **版本对照**继续用 **F8** 切换 V1 至 V5。字幕是各版本共用的独立选项，按 **N** 可随时切换。中文优先使用系统的微软雅黑，也支持思源黑体系列和苹方等字体。
 
@@ -94,11 +140,11 @@ Windows 下运行 `.\tools\windows\godot.ps1 Demo` 可看完整演示。字幕�
 | 出洞至光粒来袭 | 约 6.7 秒 | 约 11 秒 |
 | 光粒打击 | 5.4 秒 | 7.2 秒 |
 | 撤离港降维 | 8.2 秒 | 10 秒 |
-| 黑洞观测至自动广播 | 4.4 秒 | 6.4 秒 |
+| 黑洞观测至自动广播 | 4.4 秒 | 12.25 秒，纯镜头 6.4 秒 |
 
 正常游玩可随时调节油门，满足入口条件后按 **E** 就能穿越。V5 首次出洞的初始油门约为 24%，自动演示为 12.5%。返航穿越仍为 3.45 秒。穿越、光粒和降维开始后会保持本段的音画速度。要完整对比节奏，请先按 **F8** 选版本，再按 **R** 重开。
 
-V5 的[推进器](shaders/drive_plume.gdshader)沿视线采样喷口后的发光气流。切入光粒、港口和停火时，[叠化层](scripts/scene_dissolve.gd)短暂保留上一镜的末帧。降维尾声从港口沿视线转向黑洞，再沿弧线推近。配乐在出洞前提前进入下一主题，交火间隙恢复音量。
+V5 的[推进器](shaders/drive_plume.gdshader)沿视线采样喷口后的发光气流。切入光粒、港口和停火时，[叠化层](scripts/scene_dissolve.gd)在纯镜头时短暂保留上一镜的末帧，有仪表时用短暂暗场过渡。降维尾声从港口沿视线转向黑洞，再沿弧线推近。配乐在出洞前提前进入下一主题，交火间隙恢复音量。
 
 ### 共有操作
 
@@ -120,16 +166,19 @@ V5 的[推进器](shaders/drive_plume.gdshader)沿视线采样喷口后的发光
 
 ```sh
 godot --headless --path . --fixed-fps 60 --script res://tests/verify.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/verify_bridge.gd
 godot --path . --script res://tests/benchmark.gd
 ```
 
-第一条验证 FFT 频点与二维 IFFT 余弦解、单峰拒绝、越界路线拦截、虫洞穿越、停火和返航。第二条固定相机，比较三种小行星绘制模式和三种星云采样质量。出发机位的 1,030 颗小行星，全高模合计 1,318,400 个三角形，距离 LOD 合计 68,660 个。岩体由三组噪声变形的二十面体生成，法线沿变形表面估算，每组使用 1,280、80、20 面三个距离档。
+第一条验证 FFT 频点与二维 IFFT 余弦解、单峰拒绝、越界路线拦截、虫洞穿越、停火和返航。第二条经由实际启动场景检验菜单、暂停、接管、实验、重开和结算。第三条固定相机，比较三种小行星绘制模式和三种星云采样质量。出发机位的 1,030 颗小行星，全高模合计 1,318,400 个三角形，距离 LOD 合计 57,680 个。岩体由三组噪声变形的二十面体生成，法线沿变形表面估算，每组使用 1,280、80、20 面三个距离档。
 
 ## 算法实现
 
 - [fourier.gd](scripts/fourier.gd) 实现原地基 2 蝶形运算。一维 FFT 从 128 个固定时钟采样点恢复频谱，连续两个窗口同时出现 6 Hz 和 11 Hz 峰值才确认育苗船。
 - [gate_waves.gd](scripts/gate_waves.gd) 在 64 × 64 周期频域放置六对共轭系数。CPU 按行、列做逆变换并更新浮点贴图，[虫洞着色器](shaders/wormhole.gdshader) 用贴图改变网格顶点和光照。
-- [quarantine.gd](scripts/quarantine.gd) 以三线性插值重建 32³ 浓度网格。可视化切面可滚动，路线判定固定在实际飞行层。同一插值器同时驱动切面颜色和航线准入。
+- [quarantine.gd](scripts/quarantine.gd) 以三线性插值重建 32³ 浓度网格。可视化切面可滚动，路线判定固定在实际飞行层。同一插值器同时驱动切面颜色和航线准入。每段路径取含端点的 65 个样点计算峰值。三维视图把相同的网格上传为浮点体纹理，使用体素中心坐标进行硬件插值。直航和绕行均按同一阈值判定。
+- [sky_volume.gd](scripts/sky_volume.gd) 用固定种子初始化 64³ 的周期噪声纹理。星云着色器沿视线采样该纹理。虫洞波面在飞行时由单个后台任务计算，主线程负责提交纹理，离线录制时按帧同步求解。
+- [ocean_world.gdshader](shaders/ocean_world.gdshader) 与 [atmosphere.gdshader](shaders/atmosphere.gdshader) 共同绘制返航行星，海岸、云层、高光、夜侧灯光和大气边缘随观察方向变化。
 
 [材质来源](assets/materials/SOURCES.md) · [星空资源与视觉参考](assets/sky/SOURCES.md)
 

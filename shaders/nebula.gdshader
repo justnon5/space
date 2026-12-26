@@ -3,6 +3,7 @@ shader_type sky;
 #include "res://shaders/space.gdshaderinc"
 
 uniform float sector = 0.0;
+uniform bool title_sky = false;
 uniform int ray_steps = 22;
 uniform sampler2D star_atlas : filter_linear_mipmap, repeat_enable;
 
@@ -17,12 +18,21 @@ vec3 deep_sky(vec3 ray) {
 		+ vec3(0.004, 0.006, 0.012);
 }
 
+uniform sampler3D density_lut : filter_linear, repeat_enable;
+
+float lattice(vec3 p) {
+	vec3 f = fract(p);
+	vec3 v = floor(p) + f * f * (3.0 - 2.0 * f);
+	return textureLod(density_lut, (v + 0.5) / 64.0, 0.0).r;
+}
+
 float density_field(vec3 p) {
 	vec3 flow = p * vec3(1.1, 1.7, 0.83);
-	float large = value_noise(flow + vec3(1.9, 7.1, 0.6));
-	float medium = value_noise(flow * 2.17 + vec3(large * 1.8));
-	float fine = value_noise(flow * 5.12 + vec3(5.7, 1.2, 9.1));
-	return large * 0.55 + medium * 0.31 + fine * 0.14;
+	float large = lattice(flow + vec3(1.9, 7.1, 0.6));
+	float medium = lattice(flow * 2.17 + vec3(large * 1.8));
+	float fine = lattice(flow * 5.12 + vec3(5.7, 1.2, 9.1));
+	float whorls = lattice(flow * vec3(9.15,14.4,7.1) + 1.95 * fine);
+	return large * 0.51 + medium * 0.28 + fine * 0.145 + whorls * 0.065;
 }
 
 void sky() {
@@ -46,10 +56,10 @@ void sky() {
 			float envelope = exp(-sheet * sheet * 0.64)
 				* exp(-dot(point.xz, point.xz) * 0.024);
 			float noise = density_field(point);
-			float extinction = envelope * smoothstep(0.40, 0.73, noise) * 0.74;
+			float extinction = envelope * smoothstep(0.458, 0.753, noise) * 0.85;
 			float segment = exp(-extinction * step_length);
-			vec3 cool = mix(vec3(0.033, 0.10, 0.19), vec3(0.18, 0.064, 0.105), sector);
-			vec3 hot = mix(vec3(0.22, 0.46, 0.68), vec3(0.66, 0.27, 0.17), sector);
+			vec3 cool = mix(vec3(0.035, 0.052, 0.145), vec3(0.125, 0.024, 0.084), sector);
+			vec3 hot = mix(vec3(0.16, 0.47, 0.61), vec3(0.58, 0.235, 0.118), sector);
 			vec3 source = mix(cool, hot, smoothstep(0.38, 0.81, noise + 0.07 * sin(point.x * 1.8)));
 			radiance += transmittance * (1.0 - segment) * source * 1.32;
 			transmittance *= segment;
@@ -58,6 +68,17 @@ void sky() {
 		float glare = max(dot(ray, distant_light), 0.0);
 		radiance += mix(vec3(0.30, 0.55, 0.90), vec3(1.0, 0.57, 0.25), sector)
 			* (0.15 * pow(glare, 29.0) + 0.75 * pow(glare, 1400.0));
-		COLOR = radiance + stars * transmittance;
+		float swirl = lattice(ray * 17. + vec3(1.1,7.8,3.2));
+		vec3 pearl = mix(vec3(.19, .585, .72),vec3(.71,.355,.22),sector);
+		float clouds = smoothstep(.082,.63,length(radiance));
+		vec3 thread = vec3(ray.x, ray.y * 1.8, ray.z) * (87.0 + 19.*swirl);
+		float banding = lattice(thread + swirl * 2.3);
+		radiance += pearl * (.20*banding + .33*swirl) * clouds * clouds;
+		COLOR = radiance + stars * (0.22 + .96 * transmittance)
+			+ star_layer(ray, 295., .85) * .36 + star_layer(ray, 64., .195) * .52;
+		if (title_sky) {
+			vec3 sky_ink = radiance * vec3(0.14, 0.17, 0.21);
+			COLOR = sky_ink + stars * (0.72 + 0.48 * transmittance) + starfield(ray) * 0.64;
+		}
 	}
 }

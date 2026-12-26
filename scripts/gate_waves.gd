@@ -14,19 +14,39 @@ var mode := 2
 var texture: ImageTexture
 var _time := 0.0
 var _remaining := 0.0
+var _job := -1
+var _offline := not Engine.get_write_movie_path().is_empty()
+var _done := PackedByteArray()
 
-func advance(delta: float) -> void:
+func advance(delta: float, in_view := true) -> void:
+	if _job >= 0 and WorkerThreadPool.is_task_completed(_job):
+		finish()
+		_publish()
 	_time += delta
 	_remaining -= delta
-	if _remaining > 0.0 or mode == 0:
+	if not in_view or _remaining > 0.0 or mode == 0 or _job >= 0:
 		return
 	_remaining = INTERVAL
+	# The first frame and offline renders need a deterministic sample. During
+	# flight there is at most one worker, and only this thread touches the GPU.
+	if texture == null or DisplayServer.get_name() == "headless" or _offline:
+		_solve(_time)
+		_publish()
+	else:
+		_job = WorkerThreadPool.add_task(_solve.bind(_time), false, "Gate IFFT")
+
+func finish() -> void:
+	if _job < 0: return
+	WorkerThreadPool.wait_for_task_completion(_job)
+	_job = -1
+
+func _solve(at: float) -> void:
 	var spectrum := PackedVector2Array()
 	spectrum.resize(SIZE * SIZE)
 	for wave: Vector4 in WAVES:
 		var x := int(wave.x)
 		var y := int(wave.y)
-		var phase := wave.w * _time
+		var phase := wave.w * at
 		var coefficient := Vector2(cos(phase), sin(phase)) * (0.5 * SIZE * SIZE * wave.z)
 		spectrum[posmod(y, SIZE) * SIZE + posmod(x, SIZE)] = coefficient
 		spectrum[posmod(-y, SIZE) * SIZE + posmod(-x, SIZE)] = Vector2(coefficient.x, -coefficient.y)
@@ -35,7 +55,10 @@ func advance(delta: float) -> void:
 	heights.resize(samples.size())
 	for index in samples.size():
 		heights[index] = samples[index].x
-	var image := Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RF, heights.to_byte_array())
+	_done = heights.to_byte_array()
+
+func _publish() -> void:
+	var image := Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RF, _done)
 	if texture == null:
 		texture = ImageTexture.create_from_image(image)
 	else:
